@@ -55,7 +55,8 @@ export default function Homepage() {
   const [isVisible, setIsVisible] = useState(false);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [countersVisible, setCountersVisible] = useState(false);
-  
+  const [activeSection, setActiveSection] = useState('home');
+
   const dropdownRef = useRef(null);
   const servicesRef = useRef(null);
   const aboutRef = useRef(null);
@@ -157,6 +158,39 @@ export default function Homepage() {
     return () => observer.disconnect();
   }, []);
 
+  // Scroll-spy: track which section is currently in view
+  useEffect(() => {
+    const sections = [
+      { id: 'home', ref: null },
+      { id: 'about', ref: aboutRef },
+      { id: 'services', ref: servicesRef },
+      { id: 'contact', ref: contactRef },
+    ];
+
+    const handleScroll = () => {
+      if (window.scrollY < 200) {
+        setActiveSection('home');
+        return;
+      }
+
+      const scrollPosition = window.scrollY + 150; // offset for sticky navbar
+      let current = 'home';
+      for (const section of sections) {
+        if (section.ref?.current) {
+          const top = section.ref.current.offsetTop;
+          if (scrollPosition >= top) {
+            current = section.id;
+          }
+        }
+      }
+      setActiveSection(current);
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
   const handleDashboardRedirect = () => {
     if (user?.role === 'admin') navigate('/admin');
     else if (user?.role === 'staff') navigate('/staff');
@@ -192,11 +226,13 @@ export default function Homepage() {
 
   const scrollToTop = () => {
     setIsMobileMenuOpen(false);
+    setActiveSection('home');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const scrollToSection = (ref) => {
+  const scrollToSection = (ref, sectionId) => {
     setIsMobileMenuOpen(false);
+    if (sectionId) setActiveSection(sectionId);
     setTimeout(() => {
       if (ref.current) {
         ref.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -204,15 +240,26 @@ export default function Homepage() {
     }, 100);
   };
 
-  const scrollToServices = () => scrollToSection(servicesRef);
-  const scrollToAbout = () => scrollToSection(aboutRef);
-  const scrollToContact = () => scrollToSection(contactRef);
+  const scrollToServices = () => scrollToSection(servicesRef, 'services');
+  const scrollToAbout = () => scrollToSection(aboutRef, 'about');
+  const scrollToContact = () => scrollToSection(contactRef, 'contact');
 
   const getPrice = (service) => {
     if (service.price?.Car) return service.price.Car;
     if (typeof service.price === 'number') return service.price;
     return 0;
   };
+
+  // Helper for nav button active classes
+  const navBtnClass = (id) =>
+    `font-semibold text-sm tracking-wide transition-colors relative group ${
+      activeSection === id ? 'text-red-600' : 'text-zinc-600 hover:text-red-600'
+    }`;
+
+  const navUnderlineClass = (id) =>
+    `absolute -bottom-1 left-0 h-0.5 bg-red-600 transition-all duration-300 ${
+      activeSection === id ? 'w-full' : 'w-0 group-hover:w-full'
+    }`;
 
   return (
     <div className="min-h-screen bg-white font-sans text-zinc-900">
@@ -269,8 +316,7 @@ export default function Homepage() {
 
       {/* Header */}
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-xl border-b border-zinc-200 shadow-sm">
-         <div className="max-w-7xl mx-auto px-4 md:px-6 py-3 md:py-4 flex justify-between items-center">
-          
+        <div className="max-w-7xl mx-auto px-4 md:px-6 py-3 md:py-4 flex justify-between items-center">
           <div className="flex items-center gap-2 md:gap-3 cursor-pointer" onClick={scrollToTop} role="button" aria-label="Go to homepage">
             <img src="/logo.png" alt="Royal Service Center Logo" className="w-9 h-9 md:w-12 md:h-12 object-contain rounded-lg" />
             <div className="block">
@@ -282,19 +328,19 @@ export default function Homepage() {
           </div>
 
           <nav className="hidden lg:flex items-center space-x-8">
-            <button onClick={scrollToTop} className="text-zinc-900 font-semibold text-sm tracking-wide hover:text-red-600 transition-colors relative group">
-              HOME <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-red-600 group-hover:w-full transition-all duration-300"></span>
+            <button onClick={scrollToTop} className={navBtnClass('home')}>
+              HOME <span className={navUnderlineClass('home')}></span>
             </button>
-            <button onClick={scrollToAbout} className="text-zinc-600 font-semibold text-sm tracking-wide hover:text-red-600 transition-colors relative group">
-              ABOUT US <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-red-600 group-hover:w-full transition-all duration-300"></span>
+            <button onClick={scrollToAbout} className={navBtnClass('about')}>
+              ABOUT US <span className={navUnderlineClass('about')}></span>
             </button>
-            <button onClick={scrollToServices} className="text-zinc-600 font-semibold text-sm tracking-wide hover:text-red-600 transition-colors relative group">
-              OUR SERVICES <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-red-600 group-hover:w-full transition-all duration-300"></span>
+            <button onClick={scrollToServices} className={navBtnClass('services')}>
+              OUR SERVICES <span className={navUnderlineClass('services')}></span>
             </button>
-            <button onClick={scrollToContact} className="text-zinc-600 font-semibold text-sm tracking-wide hover:text-red-600 transition-colors relative group">
-              CONTACT <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-red-600 group-hover:w-full transition-all duration-300"></span>
+            <button onClick={scrollToContact} className={navBtnClass('contact')}>
+              CONTACT <span className={navUnderlineClass('contact')}></span>
             </button>
-            
+
             {user && (
               <button onClick={handleDashboardRedirect} className="text-zinc-600 font-semibold text-sm tracking-wide hover:text-red-600 transition-colors relative group">
                 {user.role === 'customer' ? 'MY BOOKINGS' : 'DASHBOARD'}
@@ -355,11 +401,11 @@ export default function Homepage() {
 
         {isMobileMenuOpen && (
           <div className="lg:hidden absolute top-full left-0 right-0 bg-white border-b border-zinc-200 shadow-xl overflow-y-auto max-h-[85vh]">
-             <div className="px-4 py-4 space-y-1">
-              <button onClick={scrollToTop} className="block w-full text-left px-4 py-3 text-zinc-700 hover:text-red-600 hover:bg-zinc-50 rounded-lg font-medium">Home</button>
-              <button onClick={scrollToAbout} className="block w-full text-left px-4 py-3 text-zinc-700 hover:text-red-600 hover:bg-zinc-50 rounded-lg font-medium">About Us</button>
-              <button onClick={scrollToServices} className="block w-full text-left px-4 py-3 text-zinc-700 hover:text-red-600 hover:bg-zinc-50 rounded-lg font-medium">Our Services</button>
-              <button onClick={scrollToContact} className="block w-full text-left px-4 py-3 text-zinc-700 hover:text-red-600 hover:bg-zinc-50 rounded-lg font-medium">Contact</button>
+            <div className="px-4 py-4 space-y-1">
+              <button onClick={scrollToTop} className={`block w-full text-left px-4 py-3 rounded-lg font-medium ${activeSection === 'home' ? 'text-red-600 bg-red-50' : 'text-zinc-700 hover:text-red-600 hover:bg-zinc-50'}`}>Home</button>
+              <button onClick={scrollToAbout} className={`block w-full text-left px-4 py-3 rounded-lg font-medium ${activeSection === 'about' ? 'text-red-600 bg-red-50' : 'text-zinc-700 hover:text-red-600 hover:bg-zinc-50'}`}>About Us</button>
+              <button onClick={scrollToServices} className={`block w-full text-left px-4 py-3 rounded-lg font-medium ${activeSection === 'services' ? 'text-red-600 bg-red-50' : 'text-zinc-700 hover:text-red-600 hover:bg-zinc-50'}`}>Our Services</button>
+              <button onClick={scrollToContact} className={`block w-full text-left px-4 py-3 rounded-lg font-medium ${activeSection === 'contact' ? 'text-red-600 bg-red-50' : 'text-zinc-700 hover:text-red-600 hover:bg-zinc-50'}`}>Contact</button>
 
               <div className="border-t border-zinc-100 my-2"></div>
 
@@ -593,7 +639,7 @@ export default function Homepage() {
 
       {/* Footer */}
       <footer className="bg-zinc-950 pt-12 md:pt-16 pb-6 md:pb-8 border-t border-zinc-800">
-         <div className="max-w-7xl mx-auto px-4 md:px-6">
+        <div className="max-w-7xl mx-auto px-4 md:px-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12 mb-8 md:mb-12">
             <div>
               <div className="flex items-center gap-2 mb-4 md:mb-6">

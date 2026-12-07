@@ -580,8 +580,8 @@ export default function AdminPanel() {
         </div>
       </div>
 
-      {/* Main Content */}
-      <div className="flex-1 p-4 md:p-6 overflow-y-auto h-[calc(100vh-73px)] md:h-screen">
+      {/* Main Content - FIXED: Added pb-24 md:pb-28 to prevent chat button overlap */}
+      <div className="flex-1 p-4 md:p-6 pb-24 md:pb-28 overflow-y-auto h-[calc(100vh-73px)] md:h-screen">
         {/* Search Bar */}
         {activeTab !== 'reports' && (
           <div className="mb-6 flex flex-col md:flex-row gap-4">
